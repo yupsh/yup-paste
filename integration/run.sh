@@ -3,8 +3,6 @@
 #
 # parity "<args...>"  — yup-paste reading stdin must match GNU `paste` byte for
 #                       byte on a single input stream.
-# assert "<want>" ARGS... — yup-paste must produce exactly <want> (for the
-#                       one documented divergence from GNU).
 set -o errexit -o nounset
 
 fails=0
@@ -25,19 +23,6 @@ parity() {
     printf 'ok    parity  paste %s < stdin\n' "$args"
   else
     printf 'FAIL  parity  paste %s < stdin\n        gnu:  %s\n        ours: %s\n' "$args" "$gnu" "$ours"
-    fails=$((fails + 1))
-  fi
-}
-
-# assert checks yup-paste stdout exactly.
-assert() {
-  want=$1
-  shift
-  got=$(yup-paste "$@" 2>/dev/null || true)
-  if [ "$got" = "$want" ]; then
-    printf 'ok    assert  paste %s\n' "$*"
-  else
-    printf 'FAIL  assert  paste %s\n        want: %s\n        got:  %s\n' "$*" "$want" "$got"
     fails=$((fails + 1))
   fi
 }
@@ -64,9 +49,13 @@ fi
 printf 'a\nb\nc\n' >/tmp/a.txt
 printf '1\n2\n3\n' >/tmp/b.txt
 parity '-s /tmp/a.txt /tmp/b.txt'
-# Documented divergence: more than one file without -s is an error. GNU puts the
-# lines of the files side by side.
-assert '' /tmp/a.txt /tmp/b.txt
+# Default mode over two files: side by side. The shorter file has empty fields.
+printf '4\n' >>/tmp/b.txt
+parity '/tmp/a.txt /tmp/b.txt'
+parity '-d ,; /tmp/a.txt /tmp/b.txt /tmp/a.txt'
+# Each - takes the next line of the standard input.
+parity '- -'
+parity '- /tmp/a.txt -'
 
 if [ "$fails" -ne 0 ]; then
   printf '\n%s check(s) failed\n' "$fails"

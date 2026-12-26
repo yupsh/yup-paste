@@ -4,7 +4,7 @@ go 1.26.4
 
 require (
 	github.com/gloo-foo/cli v0.2.0
-	github.com/gloo-foo/cmd-paste v0.2.0
+	github.com/gloo-foo/cmd-paste v0.3.0
 )
 
 require (
