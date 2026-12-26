@@ -4,9 +4,8 @@
 # parity "<args...>"  — yup-paste reading stdin must match GNU `paste` byte for
 #                       byte on a single input stream.
 # assert "<want>" ARGS... — yup-paste must produce exactly <want> (for the
-#                       file-operand modes, where this gloo paste intentionally
-#                       diverges from GNU and has no matching reference).
-set -eu
+#                       one documented divergence from GNU).
+set -o errexit -o nounset
 
 fails=0
 sample='alpha
@@ -30,8 +29,7 @@ parity() {
   fi
 }
 
-# assert checks yup-paste stdout exactly, for the documented divergences from
-# GNU (multi-file parallel concatenation and whole-stream serial joins).
+# assert checks yup-paste stdout exactly.
 assert() {
   want=$1
   shift
@@ -62,23 +60,13 @@ else
   fails=$((fails + 1))
 fi
 
-# --- documented divergences with file operands (no GNU-equivalent reference) ---
-# This gloo paste treats multiple files as one concatenated stream rather than
-# side-by-side columns, so file-operand behavior is asserted against its own
-# contract, not GNU paste.
+# Serial mode over two files: one row for each file, as GNU.
 printf 'a\nb\nc\n' >/tmp/a.txt
 printf '1\n2\n3\n' >/tmp/b.txt
-# Default parallel mode over two files: concatenation, not column merge.
-# (GNU would emit "a\t1\nb\t2\nc\t3".)
-assert 'a
-b
-c
-1
-2
-3' /tmp/a.txt /tmp/b.txt
-# Serial mode over two files: the whole concatenated stream becomes one row.
-# (GNU would emit one row per file: "a\tb\tc\n1\t2\t3".)
-assert 'a	b	c	1	2	3' -s /tmp/a.txt /tmp/b.txt
+parity '-s /tmp/a.txt /tmp/b.txt'
+# Documented divergence: more than one file without -s is an error. GNU puts the
+# lines of the files side by side.
+assert '' /tmp/a.txt /tmp/b.txt
 
 if [ "$fails" -ne 0 ]; then
   printf '\n%s check(s) failed\n' "$fails"
